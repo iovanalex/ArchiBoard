@@ -1,0 +1,31 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const src=fs.readFileSync(require('node:path').join(__dirname,'../editor.js'),'utf8');
+const code=src.slice(src.indexOf('let galleryPreviewTimer'),src.indexOf('window.addEventListener(\'scroll\',hideGalleryPreview'));
+const nodes={galleryPreview:{hidden:true,style:{}},galleryPreviewImage:{style:{},removeAttribute(k){delete this[k]}},galleryPreviewMeta:{}};
+let callback=null;
+const env=vm.createContext({$:id=>nodes[id],setTimeout:fn=>{callback=fn;return 1},clearTimeout:()=>{callback=null},document:{querySelector:()=>({getBoundingClientRect:()=>({right:360})})},window:{innerWidth:1280,innerHeight:800}});
+vm.runInContext(code,env);
+const position=(a,r,w,h)=>vm.runInContext('galleryPreviewPosition('+JSON.stringify(a)+','+r+','+w+','+h+')',env);
+let count=0;
+for(const w of [320,480,640,768,1024,1280,1920])for(const h of [240,400,600,800,1080])for(const y of [-100,0,100,h-30,h+40]){
+ const g=position({top:y,height:100},w<850?300:360,w,h);
+ assert.ok(g.left>=12&&g.top>=12&&g.left+g.width<=w-12+1e-8);
+ assert.ok(g.top+g.height+50<=h-12+1e-8);
+ assert.ok(g.width<=560&&g.height<=480);
+ count++;
+}
+env.button={isConnected:true,getBoundingClientRect:()=>({top:300,height:110})};
+env.item={src:'blob:example',width:2000,height:1000,alt:'Floor plan'};
+vm.runInContext('showGalleryPreview(button,item)',env);
+assert.equal(nodes.galleryPreview.hidden,true);
+callback();
+assert.equal(nodes.galleryPreview.hidden,false);
+assert.equal(nodes.galleryPreviewImage.src,'blob:example');
+assert.equal(nodes.galleryPreviewMeta.textContent,'Floor plan · 2000 × 1000 px');
+vm.runInContext('hideGalleryPreview()',env);
+assert.equal(nodes.galleryPreview.hidden,true);
+assert.equal(nodes.galleryPreviewImage.src,undefined);
+vm.runInContext('showGalleryPreview(button,item);hideGalleryPreview()',env);
+assert.equal(callback,null);
+console.log('PASS '+count+' gallery preview placement cases, hover delay, image source, metadata, cancellation');

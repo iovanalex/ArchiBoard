@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "ArchiBoard – Architectural Mood Boards",
+  "version": "1.2.3",
+  "description": "Create print-ready architectural mood boards in standard or custom paper sizes, with editable layouts and QR codes.",
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "action": {
+    "default_title": "Create a mood board"
+  },
+  "icons": {
+    "16": "icons/16.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  }
+}
